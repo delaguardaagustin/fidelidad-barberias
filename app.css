@@ -1330,3 +1330,5 @@ input[type="email"], input[type="password"] {
 .pase__qr-img canvas, .pase__qr-img img { width: 100% !important; height: 100% !important; }
 .pase__qr p { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; }
 .pase__pie { margin: 0; text-align: center; font-size: 13px; opacity: .85; }
+.wallet--uno .wallet__botones { grid-template-columns: 1fr; }
+.btn-wallet:disabled { opacity: .6; cursor: progress; }

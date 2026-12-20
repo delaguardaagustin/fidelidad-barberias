@@ -822,7 +822,24 @@ function htmlPase(tipo, c) {
     '<p class="pase__pie">' + escapar(c.nombre) + ' · ' + escapar(estado) + '</p></div>';
 }
 let botonWallet = null;
+/* Modo real: Google Wallet de verdad si la función está activa; Apple Wallet todavía no (necesita la cuenta de Apple). */
+function prepararWallet() {
+  const caja = $('[data-wallet-caja]');
+  if (!real) { caja.hidden = false; return; }
+  const conGoogle = !!(datos && datos.walletGoogle);
+  caja.hidden = !conGoogle;
+  $('[data-wallet="apple"]').hidden = true;
+  caja.classList.add('wallet--uno');
+}
+async function guardarEnGoogle(boton) {
+  if (!tarjetaAbierta || !datos.walletGoogle) return;
+  boton.disabled = true;
+  const url = await intentar(() => datos.walletGoogle(tarjetaAbierta.clave));
+  boton.disabled = false;
+  if (url) window.location.href = url;
+}
 function abrirPase(tipo, boton) {
+  if (real) { if (tipo === 'google') guardarEnGoogle(boton); return; }
   if (!tarjetaAbierta) return;
   const c = cliente(tarjetaAbierta.cliente.id) || tarjetaAbierta.cliente;
   const dlg = $('[data-pase-dialogo]');
@@ -1099,6 +1116,7 @@ async function iniciar() {
   aplicarTema();
   renderNombres();
   enlazar();
+  prepararWallet();
   prepararInstalacion();
   await irA(leerRuta(), false);
   // Si qrcodejs llega después (red lenta), se redibuja el QR

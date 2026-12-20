@@ -62,6 +62,12 @@ por el recordatorio (vinieron hasta 3 semanas después del mensaje), clientes nu
 En el modo real, «volvieron por el recordatorio» y «premios del mes» muestran «—» hasta que la base guarde esas fechas
 (pendiente: tabla de canjes y marca de recordatorio en `visitas`).
 
+## 2c. Google Wallet
+
+En la demo, los botones de Apple Wallet y Google Wallet muestran cómo se vería la tarjeta (es solo una muestra).
+Para que Google Wallet funcione de verdad (gratis, con los sellos al día solos) ver **`GUIA-GOOGLE-WALLET.md`**.
+Apple Wallet necesita la cuenta de desarrollador de Apple (US$99 al año): queda para cuando una barbería lo pague.
+
 ## 3. Qué hay en el código
 
 | Archivo | Para qué |

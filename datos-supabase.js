@@ -63,6 +63,11 @@ export function crearDatosSupabase(CONFIG, opciones = {}) {
     return aCliente(revisar(c), (revisar(v) || []).map((x) => ms(x.fecha)).reverse());
   }
 
+  /* Google Wallet (opcional): la función wallet-google firma y actualiza la tarjeta. Si falla, la visita
+     igual queda marcada: el Wallet se pone al día la próxima vez. */
+  const conWallet = !!CONFIG.WALLET_GOOGLE;
+  const avisarWallet = (cuerpo) => { if (conWallet) sb.functions.invoke('wallet-google', { body: cuerpo }).catch(() => {}); };
+
   const api = {
     modo: 'real',
 
@@ -100,9 +105,9 @@ export function crearDatosSupabase(CONFIG, opciones = {}) {
     },
 
     /* ---------- Visitas ---------- */
-    async marcarVisita(id) { const v = revisar(await sb.rpc('marcar_visita', { p_cliente: id })); return { cliente: await unCliente(id), accion: { visita: v } }; },
-    async canjear(id) { const v = revisar(await sb.rpc('canjear_premio', { p_cliente: id })); return { cliente: await unCliente(id), accion: { visita: v } }; },
-    async deshacer(accion) { const id = revisar(await sb.rpc('deshacer_visita', { p_visita: accion.visita })); return unCliente(id); },
+    async marcarVisita(id) { const v = revisar(await sb.rpc('marcar_visita', { p_cliente: id })); avisarWallet({ accion: 'actualizar', cliente_id: id }); return { cliente: await unCliente(id), accion: { visita: v } }; },
+    async canjear(id) { const v = revisar(await sb.rpc('canjear_premio', { p_cliente: id })); avisarWallet({ accion: 'actualizar', cliente_id: id }); return { cliente: await unCliente(id), accion: { visita: v } }; },
+    async deshacer(accion) { const id = revisar(await sb.rpc('deshacer_visita', { p_visita: accion.visita })); avisarWallet({ accion: 'actualizar', cliente_id: id }); return unCliente(id); },
 
     /* ---------- Clientes ---------- */
     async registrar({ nombre, telefono, acepta }) {
@@ -132,9 +137,17 @@ export function crearDatosSupabase(CONFIG, opciones = {}) {
       const a = revisar(await sb.from('ajustes').update({ color: String(cfg.color).toLowerCase(), whatsapp: cfg.whatsapp, sellos_meta: cfg.sellos, dias_recordar: cfg.dias, premio: cfg.premio,
         precio: Math.max(0, parseInt(cfg.precio, 10) || 0), logo: String(cfg.logo || '') })
         .eq('barberia_id', id).select('*').single());
+      avisarWallet({ accion: 'actualizar_barberia' });
       return aConfig({ nombre: cfg.nombre }, a);
     },
     async restablecer() { throw fallo('Esto solo existe en la demo.'); },
+
+    /* Enlace «Guardar en Google Wallet» de una tarjeta (lo pide el cliente desde su tarjeta, sin cuenta). */
+    walletGoogle: conWallet ? async (token) => {
+      const { data, error } = await sb.functions.invoke('wallet-google', { body: { accion: 'guardar', token } });
+      if (error || !data || !data.url) throw fallo('No se pudo preparar tu tarjeta para Google Wallet. Inténtalo más tarde.');
+      return data.url;
+    } : null,
 
     /* Otro barbero marcó algo: el panel se vuelve a cargar (medio segundo después, para juntar cambios). */
     alCambiar(fn) {

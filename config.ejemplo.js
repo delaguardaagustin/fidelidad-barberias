@@ -8,5 +8,7 @@
 export const CONFIG = {
   MODO: 'real',
   SUPABASE_URL: 'https://TU-PROYECTO.supabase.co',
-  SUPABASE_CLAVE_PUBLICA: 'sb_publishable_EJEMPLO_reemplazar_por_la_clave_publica'
+  SUPABASE_CLAVE_PUBLICA: 'sb_publishable_EJEMPLO_reemplazar_por_la_clave_publica',
+  // true cuando la función wallet-google ya esté publicada con sus secretos (ver GUIA-GOOGLE-WALLET.md)
+  WALLET_GOOGLE: false
 };
