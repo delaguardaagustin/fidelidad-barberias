@@ -26,12 +26,13 @@
 
   <div class="franja-demo" role="note" data-solo-demo>
     <span class="franja-demo__punto" aria-hidden="true"></span>
-    Demo · datos de ejemplo
+    <span data-franja-texto>Demo · datos de ejemplo</span>
   </div>
 
   <header class="barra">
     <a href="#inicio" class="barra__marca">
-      <span class="poste" aria-hidden="true"></span>
+      <span class="poste" aria-hidden="true" data-poste-barra></span>
+      <img class="barra__logo" alt="" data-logo-barberia hidden>
       <span data-nombre-barberia>Barbería Demo</span>
     </a>
     <nav class="barra__nav" aria-label="Vistas de la demo" data-solo-demo>
@@ -49,13 +50,13 @@
         <div class="portada__texto">
           <p class="antetitulo">Tarjeta de fidelidad digital para barberías</p>
           <h1 id="titulo-inicio" class="titular">
-            <span class="titular__cita">«Nos vemos en 15 días.»</span>
+            <span class="titular__cita">«Nos vemos en <span data-dias-cita>15</span> días.»</span>
             Que esta vez sea verdad.
           </h1>
           <ol class="tres-lineas">
-            <li><span class="tres-lineas__n" aria-hidden="true">1</span>Tu cliente recibe su tarjeta de sellos por WhatsApp y la abre en el celular, sin instalar nada. Nada de cartones que se pierden en la billetera.</li>
-            <li><span class="tres-lineas__n" aria-hidden="true">2</span>En cada corte, la barbería escanea su código o escribe los 4 últimos dígitos de su celular, y marca la visita con un toque.</li>
-            <li><span class="tres-lineas__n" aria-hidden="true">3</span>Cuando a alguien le toca volver, el panel te avisa y le escribes por WhatsApp con el mensaje ya listo.</li>
+            <li><span class="tres-lineas__n" aria-hidden="true">1</span>El cliente recibe su tarjeta de sellos por WhatsApp. Se abre en el celular, sin instalar nada.</li>
+            <li><span class="tres-lineas__n" aria-hidden="true">2</span>En cada corte marcas la visita con un toque: escaneas su código o escribes 4 dígitos.</li>
+            <li><span class="tres-lineas__n" aria-hidden="true">3</span>Cuando a alguien le toca volver, le escribes por WhatsApp con el mensaje ya listo.</li>
           </ol>
           <div class="acciones">
             <a class="btn btn--marca btn--grande" href="#cliente">Ver como cliente</a>
@@ -71,7 +72,7 @@
 
       <div class="dato-vivo">
         <p class="dato-vivo__texto">
-          Hoy, a <strong data-total-volver>0 clientes</strong> de <span data-nombre-barberia>Barbería Demo</span> les toca volver y nadie les ha escrito.
+          Hoy a <strong data-total-volver>0 clientes</strong> de <span data-nombre-barberia>Barbería Demo</span> les toca volver.
         </p>
         <a class="enlace-flecha" href="#barberia" data-ir-volver>Ver quiénes son <span aria-hidden="true">→</span></a>
       </div>
@@ -182,7 +183,7 @@
         <h1 id="titulo-panel" class="titulo-panel" data-nombre-barberia>Barbería Demo</h1>
         <nav class="saltos" aria-label="Ir a una sección del panel">
           <button type="button" data-saltar-a="bloque-volver">Les toca volver<span data-n-volver-chip></span></button>
-          <button type="button" data-saltar-a="bloque-numeros">Números</button>
+          <button type="button" data-saltar-a="bloque-numeros">Resumen</button>
           <button type="button" data-saltar-a="bloque-ajustes">Ajustes</button>
           <button type="button" data-salir hidden>Salir</button>
         </nav>
@@ -275,14 +276,17 @@
           <ul class="volver" data-volver></ul>
         </section>
 
-        <!-- Números -->
+        <!-- Resumen de los últimos 30 días -->
         <section class="bloque bloque--numeros" id="bloque-numeros" aria-labelledby="t-numeros" tabindex="-1">
-          <h2 id="t-numeros" class="bloque__titulo">Números</h2>
+          <h2 id="t-numeros" class="bloque__titulo">Resumen del mes <span class="bloque__titulo-nota">últimos 30 días</span></h2>
+          <p class="resumen-destacado" data-resumen-destacado hidden></p>
           <dl class="numeros">
+            <div class="numeros__item numeros__item--doble"><dt>Visitas</dt><dd data-n-mes>0</dd><dd class="numeros__sub" data-n-mes-sub></dd></div>
+            <div class="numeros__item numeros__item--marca"><dt>Volvieron por el recordatorio</dt><dd data-n-volvieron>0</dd></div>
+            <div class="numeros__item"><dt>Clientes nuevos</dt><dd data-n-nuevos>0</dd></div>
+            <div class="numeros__item"><dt>Premios canjeados</dt><dd data-n-canjes>0</dd></div>
             <div class="numeros__item"><dt>Clientes activos</dt><dd data-n-activos>0</dd></div>
             <div class="numeros__item numeros__item--riesgo"><dt>En riesgo</dt><dd data-n-riesgo>0</dd></div>
-            <div class="numeros__item"><dt>Premios canjeados</dt><dd data-n-canjes>0</dd></div>
-            <div class="numeros__item"><dt>Visitas del mes</dt><dd data-n-mes>0</dd></div>
           </dl>
           <p class="bloque__nota" data-numeros-nota></p>
         </section>
@@ -336,9 +340,38 @@
               <input id="aj-premio" name="premio" type="text" maxlength="40" required aria-describedby="err-aj-premio">
               <p class="campo__error" id="err-aj-premio" data-error="premio"></p>
             </div>
+            <div class="campo">
+              <label for="aj-precio" class="rotulo">Precio de un corte <span class="rotulo__opcional">opcional</span></label>
+              <div class="prefijo">
+                <span class="prefijo__fijo" aria-hidden="true">$</span>
+                <input id="aj-precio" name="precio" type="text" inputmode="numeric" maxlength="9" placeholder="10.000" aria-describedby="err-aj-precio ayuda-aj-precio">
+              </div>
+              <p class="campo__ayuda" id="ayuda-aj-precio">Con él, el resumen estima cuánto trajeron los recordatorios.</p>
+              <p class="campo__error" id="err-aj-precio" data-error="precio"></p>
+            </div>
+            <div class="campo">
+              <span class="rotulo" id="rotulo-logo">Logo <span class="rotulo__opcional">opcional</span></span>
+              <div class="logo-fila">
+                <div class="logo-vista"><img alt="Logo actual" data-logo-vista hidden><span class="poste" aria-hidden="true"></span></div>
+                <label class="btn btn--linea btn--chico logo-subir">
+                  Subir logo
+                  <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr" data-subir-logo aria-describedby="rotulo-logo ayuda-aj-logo">
+                </label>
+                <button type="button" class="btn btn--suave btn--chico" data-quitar-logo hidden>Quitar</button>
+              </div>
+              <input type="hidden" name="logo">
+              <p class="campo__ayuda" id="ayuda-aj-logo">Va en la tarjeta en lugar del poste. Mejor si es cuadrado y con fondo transparente.</p>
+              <p class="campo__error" data-error="logo"></p>
+            </div>
             <div class="ajustes-acciones">
               <button type="submit" class="btn btn--marca">Guardar ajustes</button>
+              <button type="button" class="btn btn--linea" data-copiar-enlace-demo data-solo-demo>Copiar enlace de esta demo</button>
               <button type="button" class="btn btn--peligro" data-restablecer>Restablecer datos de ejemplo</button>
+            </div>
+            <div class="enlace-demo" data-enlace-demo hidden>
+              <label for="enlace-demo" class="rotulo">Enlace para mandarle a la barbería</label>
+              <input id="enlace-demo" type="text" readonly data-enlace-demo-texto>
+              <p class="campo__ayuda" data-enlace-demo-nota></p>
             </div>
           </form>
           </details>

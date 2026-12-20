@@ -130,7 +130,9 @@ const giroSello = (i) => ((i * 37) % 23) - 11; // giro «a mano», estable por p
 function htmlTarjeta(c, opciones) {
   opciones = opciones || {};
   const total = cfg.sellos, nuevos = opciones.nuevos || [];
-  const cols = Math.ceil((total + 1) / 2);
+  // Dos filas parejas: con sellos pares, el premio ocupa dos casillas (8 sellos = 5 + 3 y el premio ancho).
+  const premioAncho = total % 2 === 0;
+  const cols = premioAncho ? total / 2 + 1 : (total + 1) / 2;
   let sellos = '';
   for (let i = 0; i < total; i++) {
     const lleno = i < c.sellos, nuevo = nuevos.indexOf(i) >= 0;
@@ -139,13 +141,14 @@ function htmlTarjeta(c, opciones) {
       '" style="--giro:' + giroSello(i) + 'deg;--retraso:' + retraso + '">' +
       (lleno ? '<svg aria-hidden="true"><use href="#tijera"/></svg>' : '<span aria-hidden="true">' + (i + 1) + '</span>') + '</li>';
   }
-  sellos += '<li class="sello premio' + (completa(c) ? ' listo' : '') + '"><span aria-hidden="true">' + escapar(premioCorto()) + '</span></li>';
+  sellos += '<li class="sello premio' + (premioAncho ? ' ancho' : '') + (completa(c) ? ' listo' : '') + '"><span aria-hidden="true">' + escapar(premioCorto()) + '</span></li>';
   const etiqueta = c.nombre + ': ' + Math.min(c.sellos, total) + ' de ' + total + ' sellos' +
     (completa(c) ? '. Tarjeta completa, ' + minuscula(cfg.premio) + ' listo para canjear.' : '. Faltan ' + faltan(c) + ' para ' + minuscula(cfg.premio) + '.');
-  return '<article class="tarjeta" aria-label="' + escapar(etiqueta) + '">' +
-    '<span class="tarjeta__poste" aria-hidden="true"></span>' +
-    '<div class="tarjeta__cabeza"><div><p class="tarjeta__barberia">' + escapar(cfg.nombre) + '</p>' +
-    '<p class="tarjeta__tipo">Tarjeta de cliente</p></div>' +
+  const logo = cfg.logo ? '<img class="tarjeta__logo" src="' + escapar(cfg.logo) + '" alt="" loading="lazy">' : '';
+  return '<article class="tarjeta' + (logo ? ' tarjeta--logo' : '') + '" aria-label="' + escapar(etiqueta) + '">' +
+    (logo ? '' : '<span class="tarjeta__poste" aria-hidden="true"></span>') +
+    '<div class="tarjeta__cabeza"><div class="tarjeta__marca">' + logo + '<div><p class="tarjeta__barberia">' + escapar(cfg.nombre) + '</p>' +
+    '<p class="tarjeta__tipo">Tarjeta de cliente</p></div></div>' +
     '<p class="tarjeta__numero">Nº ' + String(c.numero).padStart(4, '0') + '</p></div>' +
     '<p class="tarjeta__titular">A nombre de<strong>' + escapar(c.nombre) + '</strong></p>' +
     '<ol class="sellos" style="--cols:' + cols + '" aria-hidden="true">' + sellos + '</ol>' +
@@ -156,7 +159,7 @@ function regla() {
   if (/^corte\s+gratis$/i.test(cfg.premio.trim())) return cfg.sellos + ' cortes y el siguiente es gratis';
   return 'Cada ' + cfg.sellos + ' cortes: ' + minuscula(cfg.premio);
 }
-function premioCorto() { const p = cfg.premio.trim(); return p.length > 14 ? 'Premio' : p; }
+function premioCorto() { const p = cfg.premio.trim(); return p.length > (cfg.sellos % 2 === 0 ? 18 : 14) ? 'Premio' : p; }
 
 // ---------- Enlaces ----------
 const enlaceWa = (numero, texto) => 'https://wa.me/' + soloDigitos(numero) + '?text=' + encodeURIComponent(texto);
@@ -217,7 +220,15 @@ function ponerTitulo() {
 }
 
 // ---------- Render general ----------
-function renderNombres() { $$('[data-nombre-barberia]').forEach((el) => { el.textContent = cfg.nombre; }); }
+function renderNombres() {
+  $$('[data-nombre-barberia]').forEach((el) => { el.textContent = cfg.nombre; });
+  const img = $('[data-logo-barberia]'), poste = $('[data-poste-barra]');
+  if (cfg.logo) { img.src = cfg.logo; img.hidden = false; poste.hidden = true; }
+  else { img.removeAttribute('src'); img.hidden = true; poste.hidden = false; }
+  $$('[data-dias-cita]').forEach((el) => { el.textContent = cfg.dias; });
+  const franja = $('[data-franja-texto]');
+  if (franja) franja.textContent = datos && datos.perfil ? 'Demo para ' + cfg.nombre : 'Demo · datos de ejemplo';
+}
 function enRiesgo() {
   return clientes.filter((c) => { const d = diasSinVenir(c); return d != null && d > cfg.dias; })
     .sort((a, b) => diasSinVenir(b) - diasSinVenir(a));
@@ -526,21 +537,41 @@ function renderVolver() {
   }).join('') : '<li class="volver__vacio">Nadie lleva más de ' + cfg.dias + ' días sin venir. Buena semana.</li>';
 }
 
+/* Resumen de los últimos 30 días, comparado con los 30 anteriores: lo que el dueño quiere saber de un vistazo. */
+const PERIODO = 30;
+const pesos = (n) => '$' + Math.round(n).toLocaleString('es-CL');
 function renderNumeros() {
-  let activos = 0, riesgo = 0, canjes = 0, mes = 0;
-  const ahora = new Date(), m = ahora.getMonth(), a = ahora.getFullYear();
+  const ahora = Date.now(), desde = hoy0() - (PERIODO - 1) * DIA, antes = desde - PERIODO * DIA;
+  const enPeriodo = (t) => t >= desde && t <= ahora;
+  const enAnterior = (t) => t >= antes && t < desde;
+  let activos = 0, riesgo = 0, visitas = 0, visitasAntes = 0, nuevos = 0, canjes = 0, volvieron = 0;
+  let conCanjes = false, conVueltas = false;
   clientes.forEach((c) => {
     const d = diasSinVenir(c);
     if (d != null && d <= cfg.dias) activos++;
     if (d != null && d > cfg.dias) riesgo++;
-    canjes += c.canjes || 0;
-    (c.visitas || []).forEach((v) => { const f = new Date(v); if (f.getMonth() === m && f.getFullYear() === a) mes++; });
+    (c.visitas || []).forEach((v) => { if (enPeriodo(v)) visitas++; else if (enAnterior(v)) visitasAntes++; });
+    const primera = c.visitas && c.visitas.length ? c.visitas[0] : c.creado;
+    if (primera != null && enPeriodo(primera)) nuevos++;
+    if (Array.isArray(c.canjesEn)) { conCanjes = true; canjes += c.canjesEn.filter(enPeriodo).length; }
+    if (Array.isArray(c.recuperados)) { conVueltas = true; volvieron += c.recuperados.filter(enPeriodo).length; }
   });
   $('[data-n-activos]').textContent = activos;
   $('[data-n-riesgo]').textContent = riesgo;
-  $('[data-n-canjes]').textContent = canjes;
-  $('[data-n-mes]').textContent = mes;
-  $('[data-numeros-nota]').textContent = 'Activo: vino en los últimos ' + cfg.dias + ' días. En riesgo: lleva más de ' + cfg.dias + '. Visitas de ' + MESES[m] + ' de ' + a + '.';
+  $('[data-n-mes]').textContent = visitas;
+  const dif = visitas - visitasAntes;
+  $('[data-n-mes-sub]').textContent = visitasAntes === 0 ? '' : dif === 0 ? 'igual que los 30 anteriores' : (dif > 0 ? '+' : '−') + Math.abs(dif) + ' que los 30 anteriores';
+  $('[data-n-nuevos]').textContent = nuevos;
+  $('[data-n-canjes]').textContent = conCanjes ? canjes : '—';
+  $('[data-n-volvieron]').textContent = conVueltas ? volvieron : '—';
+  const destacado = $('[data-resumen-destacado]');
+  if (conVueltas && volvieron > 0) {
+    destacado.hidden = false;
+    destacado.innerHTML = 'Los recordatorios por WhatsApp trajeron de vuelta <strong>' + plural(volvieron, 'visita', 'visitas') + '</strong> en 30 días' +
+      (cfg.precio > 0 ? ': unos <strong>' + pesos(volvieron * cfg.precio) + '</strong> en cortes.' : '.');
+  } else destacado.hidden = true;
+  $('[data-numeros-nota]').textContent = 'Activos: vinieron en los últimos ' + cfg.dias + ' días. «Volvieron por el recordatorio»: vinieron hasta 3 semanas después de tu mensaje.' +
+    (cfg.precio > 0 ? ' Monto con un corte a ' + pesos(cfg.precio) + '.' : '');
 }
 
 // ---------- Cliente nuevo (desde la misma búsqueda) ----------
@@ -647,7 +678,61 @@ function llenarAjustes() {
   f.elements.sellos.value = cfg.sellos;
   f.elements.dias.value = cfg.dias;
   f.elements.premio.value = cfg.premio;
+  f.elements.precio.value = cfg.precio ? Number(cfg.precio).toLocaleString('es-CL') : '';
+  f.elements.logo.value = cfg.logo || '';
+  mostrarLogoAjustes(cfg.logo || '');
   marcarMuestra(cfg.color);
+  $('[data-enlace-demo]').hidden = true;
+}
+function mostrarLogoAjustes(src) {
+  const img = $('[data-logo-vista]');
+  if (src) { img.src = src; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
+  $('[data-quitar-logo]').hidden = !src;
+}
+/* El logo subido se achica a 256 px como máximo y se guarda como imagen PNG dentro de los ajustes. */
+function leerLogo(archivo) {
+  return new Promise((ok, mal) => {
+    if (!archivo || !/^image\/(png|jpe?g|webp|svg\+xml|gif)$/i.test(archivo.type)) { mal(new Error('Elige una imagen PNG, JPG, WEBP o SVG.')); return; }
+    if (archivo.size > 5 * 1024 * 1024) { mal(new Error('La imagen pesa más de 5 MB. Prueba con una más liviana.')); return; }
+    const url = URL.createObjectURL(archivo), img = new Image();
+    img.onload = () => {
+      const max = 256, k = Math.min(1, max / Math.max(img.naturalWidth || max, img.naturalHeight || max));
+      const w = Math.max(1, Math.round((img.naturalWidth || max) * k)), h = Math.max(1, Math.round((img.naturalHeight || max) * k));
+      const lienzo = document.createElement('canvas'); lienzo.width = w; lienzo.height = h;
+      lienzo.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      try { ok(lienzo.toDataURL('image/png')); } catch (e) { mal(new Error('No se pudo leer la imagen.')); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('No se pudo leer la imagen.')); };
+    img.src = url;
+  });
+}
+/* Enlace para mandarle a un prospecto «su» demo, con el nombre, color y WhatsApp de su barbería. */
+function enlaceDemo(c) {
+  const q = new URLSearchParams();
+  q.set('barberia', c.nombre);
+  q.set('color', String(c.color).replace('#', ''));
+  if (c.whatsapp && c.whatsapp !== '00000000') q.set('wa', c.whatsapp);
+  if (c.sellos !== 8) q.set('sellos', c.sellos);
+  if (c.dias !== 15) q.set('dias', c.dias);
+  if (!/^corte\s+gratis$/i.test(c.premio)) q.set('premio', c.premio);
+  if (c.precio > 0) q.set('precio', c.precio);
+  if (c.logo && !/^data:/i.test(c.logo)) q.set('logo', c.logo);
+  return location.origin + location.pathname + '?' + q.toString().replace(/\+/g, '%20');
+}
+async function copiarEnlaceDemo() {
+  const caja = $('[data-enlace-demo]'), campo = $('[data-enlace-demo-texto]'), nota = $('[data-enlace-demo-nota]');
+  const url = enlaceDemo(cfg);
+  caja.hidden = false;
+  campo.value = url;
+  nota.textContent = cfg.logo && /^data:/i.test(cfg.logo)
+    ? 'El logo que subiste no viaja en el enlace. Para incluirlo, guarda la imagen en la carpeta logos/ del sitio y agrega &logo=logos/nombre-del-archivo.png.'
+    : 'Este enlace abre la demo con estos ajustes guardados. Si cambias algo, guarda y vuelve a copiarlo.';
+  let copiado = false;
+  try { await navigator.clipboard.writeText(url); copiado = true; } catch (e) { /* sin permiso: queda el texto seleccionado */ }
+  campo.focus(); campo.select();
+  const m = copiado ? 'Enlace copiado' : 'Enlace listo: cópialo del recuadro';
+  anunciar(m); aviso(m, false);
 }
 function marcarMuestra(color) {
   $$('.muestra').forEach((b) => { b.setAttribute('aria-pressed', String(b.getAttribute('data-color').toLowerCase() === String(color).toLowerCase())); });
@@ -662,15 +747,19 @@ async function guardarAjustes(ev) {
   const dias = parseInt(f.elements.dias.value, 10);
   const premio = f.elements.premio.value.trim().replace(/\s+/g, ' ');
   const color = /^#[0-9a-f]{6}$/i.test(f.elements.color.value) ? f.elements.color.value : '#c08f55';
+  const precioTxt = soloDigitos(f.elements.precio.value);
+  const precio = precioTxt ? parseInt(precioTxt, 10) : 0;
+  const logo = f.elements.logo.value;
   ok = errorCampo(f, 'nombre', nombre.length < 2 ? 'Escribe el nombre de la barbería.' : '') && ok;
   ok = errorCampo(f, 'whatsapp', wa.length !== 8 ? 'Deben ser 8 dígitos después del +56 9.' : '') && ok;
   ok = errorCampo(f, 'sellos', !(sellos >= 4 && sellos <= 15) ? 'Entre 4 y 15 sellos.' : '') && ok;
   ok = errorCampo(f, 'dias', !(dias >= 5 && dias <= 90) ? 'Entre 5 y 90 días.' : '') && ok;
   ok = errorCampo(f, 'premio', premio.length < 3 ? 'Escribe el premio, por ejemplo «Corte gratis».' : '') && ok;
+  ok = errorCampo(f, 'precio', precio > 1000000 ? 'Revisa el precio: debe ser en pesos, sin puntos.' : '') && ok;
   if (!ok) { const inv = f.querySelector('[aria-invalid="true"]'); if (inv) inv.focus(); return; }
-  const nuevo = await intentar(() => datos.guardarAjustes({ nombre, color: color.toLowerCase(), whatsapp: wa, sellos, dias, premio }));
+  const nuevo = await intentar(() => datos.guardarAjustes({ nombre, color: color.toLowerCase(), whatsapp: wa, sellos, dias, premio, precio, logo }));
   if (!nuevo) return;
-  cfg = nuevo;
+  cfg = Object.assign({ precio: 0, logo: '' }, nuevo);
   aplicarTema(); renderNombres(); ponerTitulo(); renderPanel();
   anunciar('Ajustes guardados.');
   aviso('Ajustes guardados', false);
@@ -893,6 +982,16 @@ function enlazar() {
     b.addEventListener('click', () => { fAj.elements.color.value = b.getAttribute('data-color'); marcarMuestra(b.getAttribute('data-color')); });
   });
   $('[data-restablecer]').addEventListener('click', restablecer);
+  fAj.elements.precio.addEventListener('input', (e) => { const d = soloDigitos(e.target.value); e.target.value = d ? Number(d).toLocaleString('es-CL') : ''; });
+  $('[data-subir-logo]').addEventListener('change', async (e) => {
+    const archivo = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!archivo) return;
+    try { const src = await leerLogo(archivo); fAj.elements.logo.value = src; mostrarLogoAjustes(src); errorCampo(fAj, 'logo', ''); anunciar('Logo listo. Toca Guardar ajustes para usarlo.'); }
+    catch (x) { errorCampo(fAj, 'logo', x.message); }
+  });
+  $('[data-quitar-logo]').addEventListener('click', () => { fAj.elements.logo.value = ''; mostrarLogoAjustes(''); anunciar('Logo quitado. Toca Guardar ajustes para confirmar.'); });
+  $('[data-copiar-enlace-demo]').addEventListener('click', copiarEnlaceDemo);
 
   $('[data-login]').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -933,7 +1032,7 @@ async function iniciar() {
     cfg = p.config; clientes = p.clientes; puedeAjustar = true; panelCargado = true;
     datos.alCambiar(recargarPanel);
   } else {
-    cfg = { nombre: 'Tarjeta de fidelidad', color: '#c08f55', whatsapp: '', sellos: 8, dias: 15, premio: 'Corte gratis' };
+    cfg = { nombre: 'Tarjeta de fidelidad', color: '#c08f55', whatsapp: '', sellos: 8, dias: 15, premio: 'Corte gratis', precio: 0, logo: '' };
   }
   aplicarTema();
   renderNombres();

@@ -36,6 +36,32 @@ Supabase da esa base, las cuentas del personal y las reglas de quién ve qué, s
 - Si quiere, la agrega a la pantalla de inicio (es opcional y está plegado al final).
 - Puede apagar los recordatorios por WhatsApp desde su misma tarjeta.
 
+## 2b. Demo con el nombre de cada barbería (para prospectar)
+
+Al mandarle la demo a una barbería, se le manda «su» tarjeta: el enlace lleva el nombre, el color y su WhatsApp.
+
+```
+https://delaguardaagustin.github.io/fidelidad-barberias/?barberia=Barbería%20Ulloa&color=c4473a&wa=12345678&precio=10000
+```
+
+| Dato | Qué es |
+|---|---|
+| `barberia` | Nombre (obligatorio, 2 a 40 letras; los espacios van como `%20`) |
+| `color` | Color principal en hex, sin `#` (bronce `c08f55`, dorado `d4af5a`, rojo `c4473a`, azul `6f9fd8`, verde `8fae7e`) |
+| `wa` | Los 8 dígitos después del +56 9 (así el botón «Reservar» va a su WhatsApp) |
+| `sellos`, `dias`, `premio` | Opcionales: 4 a 15 sellos, 5 a 90 días, el texto del premio |
+| `precio` | Opcional: precio de un corte; con él, el resumen dice cuánta plata trajeron los recordatorios |
+| `logo` | Opcional: `https://…` o una ruta del sitio, por ejemplo `logos/ulloa.png` (subir la imagen a la carpeta `logos/`) |
+
+Lo más fácil: abrir la demo, ir a Barbería → Ajustes, poner nombre, color y WhatsApp, guardar y tocar **Copiar enlace de esta demo**.
+Cada barbería tiene sus datos de ejemplo guardados aparte, así que no se mezcla con la demo general.
+El logo que se sube desde Ajustes queda solo en ese navegador; para que viaje en el enlace hay que subirlo a `logos/`.
+
+El panel trae el **resumen del mes** (últimos 30 días): visitas (comparadas con los 30 anteriores), clientes que volvieron
+por el recordatorio (vinieron hasta 3 semanas después del mensaje), clientes nuevos, premios canjeados, activos y en riesgo.
+En el modo real, «volvieron por el recordatorio» y «premios del mes» muestran «—» hasta que la base guarde esas fechas
+(pendiente: tabla de canjes y marca de recordatorio en `visitas`).
+
 ## 3. Qué hay en el código
 
 | Archivo | Para qué |

@@ -47,8 +47,13 @@ create table if not exists public.ajustes (
   sellos_meta    integer not null default 8 check (sellos_meta between 4 and 15),
   dias_recordar  integer not null default 15 check (dias_recordar between 5 and 90),
   premio         text not null default 'Corte gratis' check (char_length(trim(premio)) between 3 and 40),
+  precio         integer not null default 0 check (precio between 0 and 1000000),   -- precio de un corte, solo para el resumen
+  logo           text not null default '' check (char_length(logo) <= 400000 and (logo = '' or logo ~ '^(https://|data:image/(png|jpeg|webp);base64,)')),
   actualizado_en timestamptz not null default now()
 );
+-- Para una base creada antes del 19-12-2026:
+alter table public.ajustes add column if not exists precio integer not null default 0 check (precio between 0 and 1000000);
+alter table public.ajustes add column if not exists logo text not null default '' check (char_length(logo) <= 400000 and (logo = '' or logo ~ '^(https://|data:image/(png|jpeg|webp);base64,)'));
 
 create table if not exists public.clientes (
   id                 uuid primary key default gen_random_uuid(),
@@ -312,7 +317,7 @@ begin
   select * into a from public.ajustes where barberia_id = c.barberia_id;
   return jsonb_build_object(
     'barberia', jsonb_build_object('nombre', b.nombre, 'color', a.color, 'whatsapp', a.whatsapp,
-                                   'sellos', a.sellos_meta, 'dias', a.dias_recordar, 'premio', a.premio),
+                                   'sellos', a.sellos_meta, 'dias', a.dias_recordar, 'premio', a.premio, 'logo', a.logo),
     'cliente', jsonb_build_object('nombre', c.nombre, 'numero', c.numero, 'sellos', c.sellos, 'canjes', c.canjes,
                                   'acepta', c.acepta_whatsapp,
                                   'visitas', coalesce((select jsonb_agg(x.fecha order by x.fecha)

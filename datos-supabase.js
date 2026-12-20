@@ -45,7 +45,8 @@ export function crearDatosSupabase(CONFIG, opciones = {}) {
     sellos: f.sellos, canjes: f.canjes, visitas: visitas || [], acepta: !!f.acepta_whatsapp,
     recordado: ms(f.recordado_en), creado: ms(f.creado_en)
   });
-  const aConfig = (b, a) => ({ nombre: b.nombre, color: a.color, whatsapp: a.whatsapp, sellos: a.sellos_meta, dias: a.dias_recordar, premio: a.premio });
+  const aConfig = (b, a) => ({ nombre: b.nombre, color: a.color, whatsapp: a.whatsapp, sellos: a.sellos_meta, dias: a.dias_recordar, premio: a.premio,
+    precio: a.precio || 0, logo: a.logo || '' });
 
   async function miBarberia() {
     if (barberiaId) return barberiaId;
@@ -93,7 +94,7 @@ export function crearDatosSupabase(CONFIG, opciones = {}) {
       if (!d) return null;
       const c = d.cliente;
       return {
-        config: { nombre: d.barberia.nombre, color: d.barberia.color, whatsapp: d.barberia.whatsapp, sellos: d.barberia.sellos, dias: d.barberia.dias, premio: d.barberia.premio },
+        config: { nombre: d.barberia.nombre, color: d.barberia.color, whatsapp: d.barberia.whatsapp, sellos: d.barberia.sellos, dias: d.barberia.dias, premio: d.barberia.premio, precio: 0, logo: d.barberia.logo || '' },
         cliente: { id: token, numero: c.numero, nombre: c.nombre, token, sellos: c.sellos, canjes: c.canjes, acepta: !!c.acepta, visitas: (c.visitas || []).map(ms) }
       };
     },
@@ -128,7 +129,8 @@ export function crearDatosSupabase(CONFIG, opciones = {}) {
     async guardarAjustes(cfg) {
       const id = await miBarberia();
       revisar(await sb.from('barberias').update({ nombre: cfg.nombre }).eq('id', id).select('id').single());
-      const a = revisar(await sb.from('ajustes').update({ color: String(cfg.color).toLowerCase(), whatsapp: cfg.whatsapp, sellos_meta: cfg.sellos, dias_recordar: cfg.dias, premio: cfg.premio })
+      const a = revisar(await sb.from('ajustes').update({ color: String(cfg.color).toLowerCase(), whatsapp: cfg.whatsapp, sellos_meta: cfg.sellos, dias_recordar: cfg.dias, premio: cfg.premio,
+        precio: Math.max(0, parseInt(cfg.precio, 10) || 0), logo: String(cfg.logo || '') })
         .eq('barberia_id', id).select('*').single());
       return aConfig({ nombre: cfg.nombre }, a);
     },
