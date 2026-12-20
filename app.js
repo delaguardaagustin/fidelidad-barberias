@@ -790,6 +790,58 @@ async function restablecer(ev) {
   aviso('Datos de ejemplo restablecidos', false);
 }
 
+// ---------- Muestra del Wallet (solo demo) ----------
+/* Dibuja cómo se vería la tarjeta guardada en Apple Wallet o Google Wallet. Es solo una vista:
+   un pase de verdad se firma en un servidor (modo real), nunca en la página. */
+function htmlPase(tipo, c) {
+  const total = cfg.sellos, tiene = Math.min(c.sellos, total);
+  const p = proximoCorte(c);
+  const proximo = ultimaVisita(c) == null ? 'Cuando quieras' : p.dias > 1 ? 'En ' + p.dias + ' días' : p.dias === 1 ? 'Mañana' : 'Ya te toca';
+  const marca = cfg.logo ? '<img class="pase__logo" src="' + escapar(cfg.logo) + '" alt="">' : '<span class="pase__logo pase__logo--poste" aria-hidden="true"></span>';
+  let puntos = '';
+  for (let i = 0; i < total; i++) puntos += '<span class="pase__punto' + (i < tiene ? ' lleno' : '') + '"></span>';
+  const estado = completa(c) ? mayuscula(minuscula(cfg.premio)) + ' listo' : (faltan(c) === 1 ? 'Falta 1 sello' : 'Faltan ' + faltan(c) + ' sellos') + ' para ' + minuscula(cfg.premio);
+  const qr = '<div class="pase__qr"><div class="pase__qr-img" data-pase-qr></div><p>' + escapar(codigo(c)) + '</p></div>';
+  if (tipo === 'apple') {
+    return '<div class="pase pase--apple" role="img" aria-label="' + escapar('Muestra de la tarjeta en Apple Wallet: ' + cfg.nombre + ', ' + tiene + ' de ' + total + ' sellos, ' + c.nombre) + '">' +
+      '<div class="pase__fila">' + marca + '<p class="pase__barberia">' + escapar(cfg.nombre) + '</p>' +
+      '<div class="pase__campo pase__campo--der"><span>Sellos</span><strong>' + tiene + '/' + total + '</strong></div></div>' +
+      '<div class="pase__principal"><span>Tu tarjeta</span><strong>' + escapar(estado) + '</strong></div>' +
+      '<div class="pase__puntos">' + puntos + '</div>' +
+      '<div class="pase__fila pase__fila--campos"><div class="pase__campo"><span>A nombre de</span><strong>' + escapar(c.nombre) + '</strong></div>' +
+      '<div class="pase__campo pase__campo--der"><span>Próximo corte</span><strong>' + escapar(proximo) + '</strong></div></div>' +
+      qr + '</div>';
+  }
+  return '<div class="pase pase--google" role="img" aria-label="' + escapar('Muestra de la tarjeta en Google Wallet: ' + cfg.nombre + ', ' + tiene + ' de ' + total + ' sellos, ' + c.nombre) + '">' +
+    '<div class="pase__fila">' + marca + '<p class="pase__barberia">' + escapar(cfg.nombre) + '</p></div>' +
+    '<p class="pase__titulo">Tarjeta de cliente</p>' +
+    '<div class="pase__fila pase__fila--campos"><div class="pase__campo"><span>Sellos</span><strong>' + tiene + ' de ' + total + '</strong></div>' +
+    '<div class="pase__campo"><span>Premio</span><strong>' + escapar(cfg.premio) + '</strong></div></div>' +
+    '<div class="pase__puntos">' + puntos + '</div>' +
+    qr +
+    '<p class="pase__pie">' + escapar(c.nombre) + ' · ' + escapar(estado) + '</p></div>';
+}
+let botonWallet = null;
+function abrirPase(tipo, boton) {
+  if (!tarjetaAbierta) return;
+  const c = cliente(tarjetaAbierta.cliente.id) || tarjetaAbierta.cliente;
+  const dlg = $('[data-pase-dialogo]');
+  botonWallet = boton;
+  $('[data-pase-titulo]').textContent = 'Así se vería en ' + (tipo === 'apple' ? 'Apple Wallet' : 'Google Wallet');
+  $('[data-pase]').innerHTML = htmlPase(tipo, c);
+  const caja = $('[data-pase-qr]');
+  if (typeof window.QRCode === 'function') {
+    try { new window.QRCode(caja, { text: urlTarjeta(c), width: 200, height: 200, colorDark: '#14120f', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.M }); const img = caja.querySelector('img'); if (img) img.alt = ''; caja.removeAttribute('title'); }
+    catch (e) { caja.textContent = codigo(c); }
+  } else caja.textContent = codigo(c);
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+  $('[data-pase-cerrar]').focus();
+}
+function cerrarPase() {
+  const dlg = $('[data-pase-dialogo]');
+  if (typeof dlg.close === 'function' && dlg.open) dlg.close(); else dlg.removeAttribute('open');
+}
+
 // ---------- Lector de QR (cámara, opcional) ----------
 let lector = null;
 function cargarScript(url) {
@@ -886,6 +938,16 @@ function enlazar() {
     if (lleno) { anunciar('La barbería canjeó tu ' + minuscula(cfg.premio) + '. Tu tarjeta parte de nuevo.'); aviso('Premio canjeado · tarjeta nueva', false); }
     else { anunciar(completa(n) ? 'Sello agregado. Completaste tu tarjeta: ' + total + ' de ' + total + '.' : 'Sello agregado: ' + n.sellos + ' de ' + total + '.'); aviso(completa(n) ? '¡Tarjeta completa!' : 'Sello agregado · ' + n.sellos + ' de ' + total, false); }
   });
+  $$('[data-wallet]').forEach((b) => b.addEventListener('click', () => abrirPase(b.getAttribute('data-wallet'), b)));
+  const dlgPase = $('[data-pase-dialogo]');
+  $('[data-pase-cerrar]').addEventListener('click', cerrarPase);
+  dlgPase.addEventListener('click', (e) => { if (e.target === dlgPase) cerrarPase(); });   // tocar fuera de la tarjeta
+  dlgPase.addEventListener('close', () => { if (botonWallet) botonWallet.focus(); });
+  // En iPhone se muestra primero Apple Wallet; en el resto, Google Wallet.
+  if (!/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) {
+    const cajaW = $('.wallet__botones'), g = $('[data-wallet="google"]');
+    if (cajaW && g) cajaW.insertBefore(g, cajaW.firstChild);
+  }
   $('[data-acepta-avisos]').addEventListener('change', async (e) => {
     if (!tarjetaAbierta) return;
     const quiere = e.target.checked;

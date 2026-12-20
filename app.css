@@ -1216,3 +1216,117 @@ input[type="email"], input[type="password"] {
   .barra__marca { font-size: 19px; gap: 8px; }
   .barra__nav a { padding: 0 8px; }
 }
+
+/* ---------- Wallet (muestra en la demo) ---------- */
+.wallet { display: grid; gap: 10px; }
+.wallet__titulo {
+  margin: 0;
+  color: var(--crema-2);
+  font-size: 13px;
+  font-weight: 700;
+  font-stretch: 85%;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.wallet__botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn-wallet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1.5px solid #3d3d3d;
+  border-radius: 12px;
+  background: #000;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .15s var(--curva), border-color .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-wallet:hover { border-color: #777; }
+.btn-wallet:active { transform: scale(.97); }
+.btn-wallet .ico { width: 22px; height: 22px; flex: none; }
+.btn-wallet span { display: grid; font-size: 14.5px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.btn-wallet small { font-size: 11.5px; font-weight: 500; color: #c8c8c8; }
+@media (max-width: 370px) { .wallet__botones { grid-template-columns: 1fr; } }
+
+.pase-dialogo {
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 16px;
+  border: 1px solid var(--linea);
+  border-radius: 18px;
+  background: var(--carbon-2);
+  color: var(--crema);
+  overflow: auto;
+}
+.pase-dialogo::backdrop { background: rgba(8, 7, 5, .78); }
+.pase-dialogo__cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.pase-dialogo__titulo { margin: 0; font-family: var(--f-serif); font-size: 22px; line-height: 1.1; }
+.pase-dialogo__nota { margin: 14px 0 0; color: var(--crema-2); font-size: 14px; line-height: 1.45; }
+.pase-dialogo__nota strong { color: var(--crema); }
+
+.pase {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  background: var(--marca);
+  color: var(--sobre-marca);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .8);
+}
+.pase--apple { border-radius: 14px; }
+.pase--google { border-radius: 26px; padding: 20px; }
+.pase__fila { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pase__fila--campos { justify-content: space-between; align-items: flex-start; }
+.pase__logo {
+  width: 34px; height: 34px;
+  flex: none;
+  object-fit: contain;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .18);
+  padding: 2px;
+}
+.pase--google .pase__logo { border-radius: 50%; width: 38px; height: 38px; }
+.pase__logo--poste {
+  width: 12px; height: 32px;
+  border-radius: 6px;
+  padding: 0;
+  background: repeating-linear-gradient(135deg, var(--rojo) 0 4px, #fff 4px 8px, var(--azul) 8px 12px, #fff 12px 16px);
+}
+.pase__barberia { flex: 1; min-width: 0; margin: 0; font-weight: 700; font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; }
+.pase__titulo { margin: -4px 0 0; font-size: 24px; font-weight: 600; line-height: 1.15; }
+.pase__campo { display: grid; gap: 1px; min-width: 0; }
+.pase__campo span, .pase__principal span {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  opacity: .75;
+}
+.pase__campo strong { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.pase__campo--der { text-align: right; flex: none; }
+.pase__principal strong { display: block; font-size: 24px; font-weight: 400; line-height: 1.15; }
+.pase__puntos { display: flex; flex-wrap: wrap; gap: 6px; }
+.pase__punto {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: .55;
+}
+.pase__punto.lleno { background: currentColor; opacity: 1; }
+.pase__qr {
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 10px 6px;
+  border-radius: 10px;
+  background: #fff;
+  color: #14120f;
+}
+.pase__qr-img { width: 132px; height: 132px; }
+.pase__qr-img canvas, .pase__qr-img img { width: 100% !important; height: 100% !important; }
+.pase__qr p { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; }
+.pase__pie { margin: 0; text-align: center; font-size: 13px; opacity: .85; }
